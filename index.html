@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ሚና - የመጋዘን ሲስተም</title>
+<meta name="claude:search" content="ሚና የመጋዘን ሲስተም በአማርኛ። የገባ እቃ፣ የወጣ እቃ፣ የገንዘብ ክፍያ፣ የእቃ ማድረስ ፊርማ፣ ሪፖርት እና መልዕክት የሚመዘገብበት የጅምላ መጋዘን መተግበሪያ። ለሞባይል የተዘጋጀ።">
+<meta name="theme-color" content="#12304f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;800&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{color-scheme:light}
+body{font-family:'Noto Sans Ethiopic',sans-serif;background:#f4f6f8;color:#1b2631;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#bgimg{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;background-repeat:no-repeat}
+#bgimg::after{content:'';position:absolute;inset:0;background:rgba(244,246,248,.6)}
+.inp{width:100%;border:1.5px solid #cfd8e3;border-radius:12px;padding:11px 12px;font-size:16px;background:#fff;outline:none}
+.inp:focus{border-color:#1d5fbf}
+.btn{width:100%;color:#fff;padding:13px;border-radius:12px;font-weight:700;font-size:16px}
+.btn:active{transform:scale(.98)}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(15,42,74,.08)}
+.bar-in{border-right:6px solid #1f8a5b}
+.bar-out{border-right:6px solid #e8702a}
+.bar-cash{border-right:6px solid #1f8a5b}
+.bar-del{border-right:6px solid #1d5fbf}
+.bar-msg{border-right:6px solid #6b7c93}
+.lbl{font-size:13px;color:#5b6b7d;margin-bottom:4px;display:block}
+body{background:linear-gradient(160deg,#eef2ff 0%,#f0fdfa 55%,#fff7ed 100%)!important}
+#bgimg::after{background:rgba(255,255,255,.55)!important}
+.card{background:rgba(255,255,255,.93)!important;border-radius:18px!important;box-shadow:0 8px 24px rgba(99,102,241,.12)!important}
+.btn{background-image:linear-gradient(135deg,#6366f1,#a855f7)!important;box-shadow:0 6px 16px rgba(99,102,241,.35)}
+.btn:hover{filter:brightness(1.05)}
+header{background:linear-gradient(135deg,#6366f1,#0ea5e9 60%,#14b8a6)!important;box-shadow:0 4px 18px rgba(14,165,233,.35)}
+nav{background:rgba(255,255,255,.96)!important;box-shadow:0 -4px 18px rgba(99,102,241,.14)}
+.\text-\[\#1d5fbf\]{color:#7c3aed!important}
+.bar-in{border-right-color:#10b981!important}
+.bar-out{border-right-color:#f97316!important}
+.bar-cash{border-right-color:#eab308!important}
+.bar-del{border-right-color:#0ea5e9!important}
+.bar-msg{border-right-color:#a855f7!important}
+.inp:focus{border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(139,92,246,.2)}
+.card.bg-\[\#12304f\]{background:linear-gradient(135deg,#4f46e5,#7c3aed,#db2777)!important;color:#fff!important}
+h1,h2,h3{color:#312e81}
+.bg-white\/15{background:linear-gradient(135deg,#f43f5e,#fb923c)!important;color:#fff!important;box-shadow:0 4px 12px rgba(244,63,94,.35);border-radius:999px!important;font-weight:700}
+header .text-xs{display:inline-block;background:#fde047!important;color:#422006!important;font-weight:700;padding:3px 12px;border-radius:999px;opacity:1!important;margin-top:4px}
+@media print{.noprint{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ccc}header{position:static!important}}
+</style>
+</head>
+<body>
+<div id="bgimg" style="background-image:url('logo_clean.png')"></div>
+<div id="app"></div>
+<div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 hidden z-50 px-4 py-3 rounded-xl text-white shadow-lg text-sm font-semibold max-w-[90vw]"></div>
+<div id="smsbox" class="fixed inset-0 bg-black/60 hidden z-50 items-center justify-center p-4" onclick="if(event.target===this)closeSms()"><div class="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3"><div class="font-bold">📩 SMS</div><div id="smsnum" class="text-sm"></div><textarea id="smstxt" readonly rows="6" class="inp text-sm"></textarea><a id="smslink" class="btn bg-[#1d5fbf] block text-center">SMS መተግበሪያ ክፍት</a><button onclick="copySms()" class="btn bg-[#6b7c93]">📋 ጽሁፉን ቅዳ</button><button onclick="closeSms()" class="text-sm text-gray-500 w-full">ዝጋ</button></div></div>
+<div id="modal" class="fixed inset-0 bg-black/80 hidden z-50 items-center justify-center p-4" onclick="this.classList.add('hidden');this.classList.remove('flex')"><img id="mimg" class="max-h-full max-w-full rounded-lg"></div>
+
+<script>
+const KEY='minna_v1';
+const ROLES={admin:'የመጋዘን ባለቤት',controller:'መጋዘን ተቆጣጣሪ',deliverer:'እቃ አድራሽ'};
+const TO={controller:'መጋዘን ተቆጣጣሪ',deliverer:'እቃ አድራሽ',both:'ሁለቱም'};
+const TABS={
+  admin:[['dash','📊','ዳሽቦርድ'],['rep','📑','ሪፖርት'],['msg','💬','መልዕክት'],['set','⚙️','ቅንብር']],
+  controller:[['in','📥','ገባ'],['out','📤','ወጣ'],['cash','💰','ገንዘብ'],['msg','💬','መልዕክት']],
+  deliverer:[['del','🚚','አድርስ'],['msg','💬','መልዕክት']]
+};
+const KIND={
+  in:['bar-in','📥 እቃ ገባ','#1f8a5b'],
+  out:['bar-out','📤 እቃ ወጣ','#e8702a'],
+  cash:['bar-cash','💰 ገንዘብ ተከፈለ','#1f8a5b'],
+  del:['bar-del','🚚 እቃ ደረሰ','#1d5fbf'],
+  msg:['bar-msg','💬 መልዕክት','#6b7c93']
+};
+const DEF={users:{admin:'admin123',controller:'store123',deliverer:'del123'},perCarton:144,lowCartons:10,records:[],tgToken:'',tgChat:''};
+// ለFirebase (ነፃ ፕላን): የፕሮጀክትህን config እዚህ ለጥፍ። ባዶ ከሆነ መረጃ በዚህ ስልክ ላይ ብቻ ይቀመጣል።
+const FIREBASE_CONFIG=null;
+
+let db=load(), sess=null, tab='', period='day', rec=null, chunks=[], audio=null, sigDirty=false;
+
+function load(){try{return {...structuredClone(DEF),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(DEF)}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('ማከማቻው ሞልቷል። ትላልቅ ፎቶዎችን ወይም ድምፆችን ቀንስ።','#c62828')}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const fdate=t=>new Date(t).toLocaleString('am-ET',{dateStyle:'medium',timeStyle:'short'});
+const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+function inPeriod(t,p){
+  const n=Date.now();
+  if(p==='day')return sameDay(t,n);
+  if(p==='week')return n-t<=7*864e5;
+  const a=new Date(t),b=new Date(n);
+  return a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear();
+}
+function toast(m,c='#1d5fbf'){
+  const t=$('toast');t.textContent=m;t.style.background=c;t.classList.remove('hidden');
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hidden'),3000);
+}
+function toPcs(o){return (+o.pcs||0)+(+o.dz||0)*12+(+o.ct||0)*db.perCarton}
+function fmt(n){
+  const c=Math.floor(n/db.perCarton),r=n%db.perCarton,d=Math.floor(r/12),p=r%12;
+  return `${c} ካርቶን · ${d} ደርዘን · ${p} ቁጥር`;
+}
+function balances(){
+  const b={};
+  db.records.forEach(r=>{
+    if(r.type==='in')b[r.item]=(b[r.item]||0)+r.total;
+    if(r.type==='out')b[r.item]=(b[r.item]||0)-r.total;
+  });
+  return b;
+}
+function readImg(input){
+  return new Promise(res=>{
+    const f=input&&input.files&&input.files[0];
+    if(!f)return res(null);
+    const r=new FileReader();
+    r.onload=()=>{
+      const im=new Image();
+      im.onload=()=>{
+        const s=Math.min(1,800/Math.max(im.width,im.height));
+        const c=document.createElement('canvas');
+        c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        res(c.toDataURL('image/jpeg',.7));
+      };
+      im.onerror=()=>res(null);
+      im.src=r.result;
+    };
+    r.readAsDataURL(f);
+  });
+}
+const OWNER_PHONE='0913938384';
+function smsTo(nums,text){const ios=/iPhone|iPad/.test(navigator.userAgent);const u=`sms:${nums}${ios?'&':'?'}body=${encodeURIComponent(text)}`;$('smstxt').value=text;$('smsnum').textContent='ወደ: '+nums;$('smslink').href=u;const b=$('smsbox');b.classList.remove('hidden');b.classList.add('flex');}
+function closeSms(){const b=$('smsbox');b.classList.add('hidden');b.classList.remove('flex')}
+function copySms(){const t=$('smstxt');t.select();try{document.execCommand('copy');toast('ጽሁፉ ተቀድቷል ✓','#1f8a5b')}catch(e){toast('ጽሁፉን መቅዳት አልተቻለም። እባክዎ በእጅ ይቅዱት','#c62828')}}
+function plain(r){
+  const who='ከ፦ '+(sess.role==='admin'?'ሸሪፍ አህመድ (ባለቤት)':ROLES[sess.role]);
+  const head=`${KIND[r.type][1]} · ${fdate(r.ts)}\n${who}\n`;
+  if(r.type==='msg')return head+(r.text||'(የድምፅ መልዕክት)');
+  if(r.type==='in')return head+`${r.item} · ${fmt(r.total)} · ${r.org} · ${r.person}`;
+  if(r.type==='out')return head+`${r.item} · ${fmt(r.total)} · ${r.person} ${r.phone}`;
+  if(r.type==='cash')return head+`${r.payer} · ${r.amount} ብር · ${r.reason}`;
+  return head+`${r.item} → ${r.payer}${r.note?' · '+r.note:''}`;
+}
+function smsRec(id){
+  const r=db.records.find(x=>x.id===id);if(!r)return;
+  const p=db.phones||{};
+  let nums;
+  if(sess.role==='admin'){
+    if(r.type==='msg')nums=r.to==='both'?[p.controller,p.deliverer]:[r.to==='controller'?p.controller:p.deliverer];
+    else nums=[p.controller,p.deliverer];
+  }else nums=[(db.phones&&db.phones.owner)||OWNER_PHONE];
+  nums=nums.filter(Boolean);
+  if(!nums.length){toast('መጀመሪያ የስልክ ቁጥር በቅንብር ያስገቡ','#c62828');return}
+  smsTo(nums.join(','),plain(r));
+}
+async function notify(text){
+  if(!text||!db.tgToken||!db.tgChat)return;
+  try{
+    await fetch(`https://api.telegram.org/bot${db.tgToken}/sendMessage`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chat_id:db.tgChat,text})
+    });
+  }catch(e){}
+}
+function syncFirebase(r){
+  if(!FIREBASE_CONFIG)return;
+  // ፋየርቤዝ ሲገናኝ: firebase.initializeApp(FIREBASE_CONFIG) ከዚያም
+  // firestore.collection('records').doc(r.id).set(r) ይጠራል።
+}
+async function commit(r,msg){
+  r.id=uid();r.ts=Date.now();
+  db.records.push(r);save();
+  notify(msg);syncFirebase(r);
+  if(sess.role!=='admin')setTimeout(()=>smsRec(r.id),400);
+}
+
+/* ---------- መግቢያ ---------- */
+function loginHTML(){return `
+<div class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-sm">
+    <div class="text-center">
+      <img src="logo_clean.png" alt="Minna Trade" class="w-28 h-28 mx-auto drop-shadow-2xl rounded-full object-cover border-4 border-white"><div class="mt-4 mb-6 text-center space-y-3"><div class="inline-block bg-white/95 text-[#12304f] font-bold px-4 py-1.5 rounded-full text-sm shadow-lg">📍 አድራሻ ቡሌሆራ</div><div class="flex flex-col gap-2 items-center"><a href="tel:+251911154598" class="bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold px-5 py-2 rounded-full text-sm shadow-lg">📞 +251 91 115 4598</a><a href="tel:+251943953007" class="bg-gradient-to-r from-amber-400 to-orange-500 text-white font-semibold px-5 py-2 rounded-full text-sm shadow-lg">📞 +251 94 395 3007</a></div></div>
+      
+      
+    </div>
+    <form class="mt-6 space-y-3" onsubmit="login(event)">
+      <input id="lu" required placeholder="የተጠቃሚ ስም" class="inp">
+      <select id="lr" class="inp">
+        <option value="admin">የመጋዘን ባለቤት</option>
+        <option value="controller">መጋዘን ተቆጣጣሪ</option>
+        <option value="deliverer">እቃ አድራሽ</option>
+      </select>
+      <input id="lp" type="password" required placeholder="የይለፍ ቃል" class="inp">
+      <button class="btn bg-[#1d5fbf]">ግባ</button>
+    </form>
+  </div>
+</div>`;}
+function login(e){
+  e.preventDefault();
+  const u=$('lu').value.trim().toLowerCase(),r=$('lr').value,p=$('lp').value;
+  if(u!=='minna'){toast('የተጠቃሚ ስም ስህተት ነው','#c62828');return}
+  if(db.users[r]!==p){toast('የይለፍ ቃሉ ስህተት ነው','#c62828');return}
+  sess={role:r};tab=TABS[r][0][0];render();
+}
+function logout(){sess=null;render()}
+function go(k){tab=k;render()}
+
+/* ---------- ዋና ማዕቀፍ ---------- */
+function render(){
+  const app=$('app');
+  if(!sess){app.innerHTML=loginHTML();return}
+  const tabs=TABS[sess.role];
+  if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
+  const views={dash,rep,msg:msgView,set:setView,in:inForm,out:outForm,cash:cashForm,del:delForm};
+  app.innerHTML=`
+  <header class="bg-[#12304f] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-20">
+    <div><div class="font-extrabold text-xl">ሚና</div><div class="text-xs opacity-80">${sess.role==='admin'?'ሸሪፍ አህመድ':ROLES[sess.role]}</div></div>
+    <button onclick="logout()" class="text-sm bg-white/15 rounded-lg px-3 py-2">ውጣ</button>
+  </header>
+  <main class="p-4 pb-28 max-w-xl mx-auto space-y-4" id="view">${views[tab]()}</main>
+  <nav class="noprint fixed bottom-0 inset-x-0 bg-white border-t grid z-20" style="grid-template-columns:repeat(${tabs.length},1fr)">
+    ${tabs.map(([k,i,l])=>`<button onclick="go('${k}')" class="py-2.5 flex flex-col items-center text-xs ${k===tab?'text-[#1d5fbf] font-bold':'text-gray-500'}"><span class="text-xl">${i}</span>${l}</button>`).join('')}
+  </nav>`;
+  afterRender();
+}
+const VERSES=[
+{ar:"فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا",am:"ከችግር ጋር ቀላልነት አለና።",src:"ሱራ አል-ኢንሺራ · ምዕራፍ 94 · አያ 5–6"},
+{ar:"أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",am:"ልቦች የሚረጋጉት በአላህ ዝክር ብቻ ነው።",src:"ሱራ አር-ረዕድ · ምዕራፍ 13 · አያ 28"},
+{ar:"وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ",am:"አትደንግጡ፤ አትዘኑ፤ ምእመናን ብትሆኑ እናንተ የበላይ ናችሁ።",src:"ሱራ አሊ ዒምራን · ምዕራፍ 3 · አያ 139"},
+{ar:"إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ۝ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ",am:"ሰው ሁሉ በኪሳራ ውስጥ ነው፤ ያመኑ፣ መልካም የሠሩ፣ እውነትንና ትዕግስትን እርስ በእርስ የመከሩ ብቻ ይቀራሉ።",src:"ሱራ አል-ዐስር · ምዕራፍ 103 · አያ 2–3"},
+{ar:"يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ",am:"ያመናችሁ ሆይ! በትዕግስትና በሶላት እርዱ፤ አላህ ከታጋዮች ጋር ነውና።",src:"ሱራ አል-በቀራ · ምዕራፍ 2 · አያ 153"},
+{ar:"مَنْ عَمِلَ صَالِحًا مِّن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌ فَلَنُحْيِيَنَّهُ حَيَاةً طَيِّبَةً",am:"መልካም የሠራ ወንድም ሆነ ሴት፣ ምእመን ሆኖ ከሆነ፣ በመልካም ሕይወት እናኖረዋለን።",src:"ሱራ አን-ነሕል · ምዕራፍ 16 · አያ 97"},
+{ar:"وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ",am:"በአላህ የሚታመን ሰው እርሱ ይበቃዋል።",src:"ሱራ አጥ-ጦላቅ · ምዕራፍ 65 · አያ 3"},
+{ar:"وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ",am:"ባሪያዎቼ ስለ እኔ ቢጠይቁህ እኔ ቅርብ ነኝ፤ ለለመነኝ ጥሪ እመልሳለሁ።",src:"ሱራ አል-በቀራ · ምዕራፍ 2 · አያ 186"},
+{ar:"لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ ۚ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا",am:"ከአላህ እዝነት አትጠፉ፤ አላህ ኃጢአትን ሁሉ ይምራል።",src:"ሱራ አዝ-ዙመር · ምዕራፍ 39 · አያ 53"}
+];
+function verseInner(){const i=Math.floor(Date.now()/(30*60*1000))%VERSES.length;const v=VERSES[i];return `<div class="text-xl leading-loose font-semibold" dir="rtl" lang="ar">${v.ar}</div><div class="text-sm mt-2 opacity-90">${v.am}</div><div class="text-xs mt-3 opacity-75">${v.src}</div>`;}
+setInterval(()=>{const vv=$('verse');if(vv)vv.innerHTML=verseInner()},60000);
+function afterRender(){
+  const vv=$('verse');if(vv)vv.innerHTML=verseInner();
+  const c=$('sig');
+  if(c)initSig(c);
+  if(tab==='msg'&&sess.role!=='admin')markSeen(sess.role);
+}
+
+/* ---------- ዝርዝር አጻጻፍ ---------- */
+function detail(r){
+  if(r.type==='in')return `${esc(r.item)} · ${fmt(r.total)} · ${esc(r.org)} · ${esc(r.person)}`;
+  if(r.type==='out')return `${esc(r.item)} · ${fmt(r.total)} · ${esc(r.person)} ${esc(r.phone)}`;
+  if(r.type==='cash')return `${esc(r.payer)} · ${Number(r.amount).toLocaleString('am-ET')} ብር · ${esc(r.reason)}${r.note?'<br>'+esc(r.note):''}`;
+  if(r.type==='del')return `${esc(r.item)} → ${esc(r.payer)}${r.note?' · '+esc(r.note):''}`;
+  return `<div class="text-xs text-[#1d5fbf] font-semibold mb-1">ከ፦ ሸሪፍ አህመድ (የመጋዘን ባለቤት)</div>`+esc(r.text||'🎤 የድምፅ መልዕክት')+` <span class="text-xs text-gray-500">→ ${TO[r.to]}</span>`;
+}
+function seenOne(r,x){
+  const n={controller:'ተቆጣጣሪ',deliverer:'አድራሽ'}[x];
+  return r.seen&&r.seen[x]
+    ?`<div class="text-xs text-[#1d5fbf] font-semibold mt-1">✓✓ ${n} ታይቷል · ${fdate(r.seen[x])}</div>`
+    :`<div class="text-xs text-gray-400 mt-1">✓ ${n} ገና አላየውም</div>`;
+}
+function seenHTML(r){
+  return r.to==='both'?seenOne(r,'controller')+seenOne(r,'deliverer'):seenOne(r,r.to);
+}
+function recRow(r){
+  const [c,t,col]=KIND[r.type];
+  const th=r.photo||r.sig;
+  return `<div class="card ${c}">
+    <div class="flex gap-3 items-center">
+      <div class="flex-1 min-w-0">
+        <div class="font-bold" style="color:${col}">${t}</div>
+        <div class="text-sm break-words">${detail(r)}</div>
+        <div class="text-xs text-gray-500 mt-1">${fdate(r.ts)}</div>
+        ${r.type==='msg'&&sess.role==='admin'?seenHTML(r):''}
+      </div>
+      ${th?`<img src="${th}" onclick="zoom(this.src)" class="w-16 h-16 object-cover rounded-lg cursor-zoom-in shrink-0">`:''}
+    </div>
+    ${(r.type==='msg'&&(sess.role==='admin'))?`<button onclick="delMsg('${r.id}',this)" class="text-xs bg-red-600 text-white rounded-lg px-2 py-1 mt-2 mr-2">🗑 ሰርዝ</button>`:''}
+    <button onclick="smsRec('${r.id}')" class="text-xs bg-[#6b7c93] text-white rounded-lg px-2 py-1 mt-2">📩 በSMS ላክ</button>
+    ${r.audio?`<audio controls src="${r.audio}" class="w-full mt-2" onplay="markSeen('${sess.role}')"></audio>`:''}
+  </div>`;
+}
+function delAllMsgs(btn){
+  if(!btn.dataset.armed){
+    btn.dataset.armed='1';btn.textContent='እርግጠኛ ነዎት? ድገም';btn.style.background='#7f1d1d';
+    setTimeout(()=>{delete btn.dataset.armed;btn.textContent='🗑 ሁሉንም መልዕክቶች ሰርዝ';btn.style.background=''},4000);
+    return;
+  }
+  db.records=db.records.filter(r=>!(r.type==='msg'&&Date.now()-r.ts>=30*864e5));save();
+  toast('ሁሉም መልዕክቶች ተሰርዘዋል ✓','#1f8a5b');render();
+}
+function delMsg(id,btn){
+  if(sess.role!=='admin'){toast('ይህንን መልዕክት መሰረዝ የሚችለው ባለቤቱ ብቻ ነው','#c62828');return}
+  if(!btn.dataset.armed){
+    btn.dataset.armed='1';btn.textContent='እርግጠኛ ነዎት? ድገም';btn.style.background='#7f1d1d';
+    setTimeout(()=>{delete btn.dataset.armed;btn.textContent='🗑 ሰርዝ';btn.style.background=''},4000);
+    return;
+  }
+  db.records=db.records.filter(r=>r.id!==id);save();
+  toast('መልዕክቱ ተሰርዟል ✓','#1f8a5b');render();
+}
+function zoom(src){const m=$('modal');$('mimg').src=src;m.classList.remove('hidden');m.classList.add('flex')}
+function itemList(){return `<datalist id="items">${Object.keys(balances()).map(k=>`<option value="${esc(k)}">`).join('')}</datalist>`}
+function qtyFields(){return `
+  <div class="grid grid-cols-3 gap-2">
+    <div><label class="lbl">ቁጥር</label><input id="pcs" type="number" min="0" inputmode="numeric" class="inp" value="0"></div>
+    <div><label class="lbl">ደርዘን</label><input id="dz" type="number" min="0" inputmode="numeric" class="inp" value="0"></div>
+    <div><label class="lbl">ካርቶን</label><input id="ct" type="number" min="0" inputmode="numeric" class="inp" value="0"></div>
+  </div>`;}
+function photoField(label){return `<div><label class="lbl">📷 ${label}</label><input id="ph" type="file" accept="image/*" capture="environment" class="inp text-sm"></div>`;}
+
+/* ---------- ዳሽቦርድ ---------- */
+function dash(){
+  const now=Date.now();
+  const today=db.records.filter(r=>r.type!=='msg'&&sameDay(r.ts,now));
+  const cash=today.filter(r=>r.type==='cash').reduce((s,r)=>s+(+r.amount),0);
+  const ins=today.filter(r=>r.type==='in').reduce((s,r)=>s+r.total,0);
+  const outs=today.filter(r=>r.type==='out').reduce((s,r)=>s+r.total,0);
+  const bal=balances();
+  const low=Object.entries(bal).filter(([,v])=>v<db.lowCartons*db.perCarton);
+  const feedRows=[...db.records].filter(r=>r.type!=='msg').sort((a,b)=>b.ts-a.ts).slice(0,30);
+  return `
+  <div id="verse" class="card text-center bg-[#12304f] text-white">
+    <div class="text-xl leading-loose font-semibold" dir="rtl" lang="ar">فَمَن يَعْمَلْ مِثْقَالَ ذَرَّةٍ خَيْرًا يَرَهُ ۝ وَمَن يَعْمَلْ مِثْقَالَ ذَرَّةٍ شَرًّا</div>
+    <div class="text-sm mt-2 opacity-90">የብናኝ ክብደት ያህል መልካምን የሠራም ያየዋል። የብናኝ ክብደት ያህልም ክፉን የሠራ ያየዋል።</div><div class="text-xs mt-3 opacity-75">ሱራ አዝ-ዘልዘላ · ምዕራፍ 99 · አያ 7–8</div>
+  </div>
+  ${low.length?`<div class="rounded-2xl bg-red-600 text-white p-4 font-semibold">⚠️ ክምችቱ ሊያልቅ ነው፦ ${low.map(([k])=>esc(k)).join('፣ ')}</div>`:''}
+  <div class="card bar-cash"><span class="lbl">ዛሬ በጥሬ ገንዘብ የተሰበሰበ</span><div class="text-3xl font-extrabold text-[#1f8a5b]">${cash.toLocaleString('am-ET')} ብር</div></div>
+  <div class="grid grid-cols-2 gap-3">
+    <div class="card bar-in"><span class="lbl">ዛሬ የገቡ እቃዎች</span><div class="text-2xl font-extrabold text-[#1f8a5b]">${ins}</div><div class="text-xs text-gray-500">ቁጥር</div></div>
+    <div class="card bar-out"><span class="lbl">ዛሬ የወጡ እቃዎች</span><div class="text-2xl font-extrabold text-[#e8702a]">${outs}</div><div class="text-xs text-gray-500">ቁጥር</div></div>
+  </div>
+  <div class="card">
+    <div class="font-bold mb-2">የቀረው ክምችት</div>
+    ${Object.keys(bal).length?Object.entries(bal).map(([k,v])=>`
+      <div class="flex justify-between items-center py-2 border-b last:border-0 gap-2">
+        <div><div class="font-semibold">${esc(k)}</div><div class="text-xs text-gray-500">${fmt(Math.max(v,0))}</div></div>
+        ${v<db.lowCartons*db.perCarton?'<span class="bg-red-600 text-white text-xs px-2 py-1 rounded-lg whitespace-nowrap">⚠️ ዝቅተኛ</span>':''}
+      </div>`).join(''):'<div class="text-sm text-gray-500">ገና ምንም እቃ አልገባም</div>'}
+  </div>
+  <h3 class="font-bold pt-2">የቀጥታ እንቅስቃሴ</h3>
+  ${feedRows.length?feedRows.map(recRow).join(''):'<div class="text-sm text-gray-500">ገና ምንም እንቅስቃሴ የለም</div>'}`;
+}
+
+/* ---------- ሪፖርት ---------- */
+function chartHTML(rs){
+  const keyOf=t=>{const d=new Date(t);return period==='day'?d.getHours()+'ሰ':(d.getMonth()+1)+'/'+d.getDate()};
+  const g={};
+  rs.forEach(r=>{if(r.type!=='in'&&r.type!=='out')return;const k=keyOf(r.ts);g[k]=g[k]||{in:0,out:0};g[k][r.type]+=r.total});
+  const keys=Object.keys(g);
+  if(!keys.length)return '';
+  const max=Math.max(...keys.map(k=>Math.max(g[k].in,g[k].out)),1);
+  return `<div class="mt-4"><div class="flex gap-3 text-xs mb-2"><span class="text-emerald-600 font-bold">■ ገባ</span><span class="text-orange-500 font-bold">■ ወጣ</span></div><div class="flex items-end gap-2 h-40 border-b">${keys.map(k=>`<div class="flex-1 flex flex-col items-center h-full min-w-[18px]"><div class="flex items-end gap-0.5 w-full flex-1 justify-center"><div class="w-1/2 rounded-t-md bg-gradient-to-t from-emerald-600 to-emerald-300" style="height:${g[k].in/max*100}%"></div><div class="w-1/2 rounded-t-md bg-gradient-to-t from-orange-500 to-amber-300" style="height:${g[k].out/max*100}%"></div></div><div class="text-[10px] mt-1 text-gray-500">${k}</div></div>`).join('')}</div></div>`;
+}
+function rep(){
+  const rs=db.records.filter(r=>r.type!=='msg'&&inPeriod(r.ts,period)).sort((a,b)=>b.ts-a.ts);
+  const cash=rs.filter(r=>r.type==='cash').reduce((s,r)=>s+(+r.amount),0);
+  const ins=rs.filter(r=>r.type==='in').reduce((s,r)=>s+r.total,0);
+  const outs=rs.filter(r=>r.type==='out').reduce((s,r)=>s+r.total,0);
+  const seg=(k,l)=>`<button onclick="period='${k}';render()" class="flex-1 py-2 rounded-lg ${period===k?'bg-[#1d5fbf] text-white':'bg-white'}">${l}</button>`;
+  const label={day:'ዛሬ',week:'የመጨረሻ 7 ቀን',month:'የዚህ ወር'}[period];
+  return `
+  <div class="card space-y-3 noprint">
+    <div class="flex gap-2 bg-gray-100 p-1 rounded-xl">${seg('day','ዛሬ')}${seg('week','ሳምንት')}${seg('month','ወር')}</div>
+    <button onclick="exportXlsx()" class="btn bg-[#1f8a5b]">📊 Excel አውርድ</button>
+    <p class="text-xs text-gray-500">PDF ለማውጣት ከታች ያለውን «Export → PDF» ተጠቀም።</p>
+  </div>
+  <div class="card">
+    <h2 class="font-extrabold text-lg mb-3">የመጋዘን ሪፖርት · ${label}</h2>
+    <div class="grid grid-cols-3 gap-2 text-center text-sm">
+      <div class="bg-green-50 rounded-lg p-2"><div class="font-bold text-[#1f8a5b] text-lg">${ins}</div>ገባ</div>
+      <div class="bg-orange-50 rounded-lg p-2"><div class="font-bold text-[#e8702a] text-lg">${outs}</div>ወጣ</div>
+      <div class="bg-blue-50 rounded-lg p-2"><div class="font-bold text-[#1d5fbf] text-lg">${cash.toLocaleString('am-ET')}</div>ብር</div>
+    </div>
+    ${chartHTML(rs)}
+    ${rs.length?`<table class="w-full text-sm mt-4">
+      <thead><tr class="text-left border-b"><th class="py-1">አይነት</th><th>ቀን</th><th>ዝርዝር</th></tr></thead>
+      <tbody>${rs.map(r=>`<tr class="border-b align-top"><td class="py-1 pr-2">${KIND[r.type][1]}</td><td class="pr-2 whitespace-nowrap">${fdate(r.ts)}</td><td>${detail(r)}</td></tr>`).join('')}</tbody>
+    </table>`:'<p class="text-sm text-gray-500 mt-4">በዚህ ጊዜ ምንም መረጃ የለም</p>'}
+  </div>`;
+}
+function exportXlsx(){
+  const rs=db.records.filter(r=>r.type!=='msg'&&inPeriod(r.ts,period));
+  const wb=XLSX.utils.book_new();
+  const add=(name,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{'ማስታወሻ':'መረጃ የለም'}]),name);
+  const d=r=>fdate(r.ts);
+  add('ገባ',rs.filter(r=>r.type==='in').map(r=>({'ቀንና ሰዓት':d(r),'እቃ':r.item,'ቁጥር':r.pcs,'ደርዘን':r.dz,'ካርቶን':r.ct,'ጠቅላላ ቁጥር':r.total,'ድርጅት':r.org,'ያመጣው':r.person})));
+  add('ወጣ',rs.filter(r=>r.type==='out').map(r=>({'ቀንና ሰዓት':d(r),'እቃ':r.item,'ጠቅላላ ቁጥር':r.total,'ሰው':r.person,'ስልክ':r.phone})));
+  add('ገንዘብ',rs.filter(r=>r.type==='cash').map(r=>({'ቀንና ሰዓት':d(r),'ከፋይ':r.payer,'ብር':r.amount,'ምክንያት':r.reason,'ማብራሪያ':r.note})));
+  add('ማድረስ',rs.filter(r=>r.type==='del').map(r=>({'ቀንና ሰዓት':d(r),'እቃ':r.item,'ደንበኛ':r.payer,'ማስታወሻ':r.note})));
+  toast('ኤክሴል እየወረደ ነው ✓','#1f8a5b');try{XLSX.writeFile(wb,`minna-report-${period}.xlsx`)}catch(e){toast('ማውረድ አልተቻለም','#c62828')}
+}
+
+/* ---------- ገባ / ወጣ / ገንዘብ / ማድረስ ---------- */
+function inForm(){return `
+  <h2 class="text-xl font-extrabold">📥 የገባ እቃ</h2>
+  <form class="card space-y-3" onsubmit="saveIn(event)">
+    ${itemList()}
+    <div><label class="lbl">የእቃው አይነት</label><input id="item" list="items" required class="inp" placeholder="ለምሳሌ፦ ዘይት 1 ሊትር"></div>
+    <div><label class="lbl">ብዛት</label>${qtyFields()}</div>
+    <div><label class="lbl">ያመጣው ድርጅት</label><input id="org" required class="inp"></div>
+    <div><label class="lbl">ያመጣው ሰው (ሹፌር/ሴልስ)</label><input id="person" required class="inp"></div>
+    ${photoField('የደረሰኝ ወይም የእቃ ፎቶ')}
+    <p class="text-xs text-gray-500">ቀንና ሰዓት በራሱ ይመዘገባል</p>
+    <button class="btn bg-[#1f8a5b]">መዝግብ</button>
+  </form>`;}
+async function saveIn(e){
+  e.preventDefault();
+  const f={pcs:+$('pcs').value||0,dz:+$('dz').value||0,ct:+$('ct').value||0};
+  const total=toPcs(f);
+  if(total<=0){toast('ብዛት ያስገቡ','#c62828');return}
+  const item=$('item').value.trim(),org=$('org').value.trim(),person=$('person').value.trim();
+  const photo=await readImg($('ph'));
+  await commit({type:'in',item,...f,total,org,person,photo},`📥 እቃ ገባ: ${item} · ${fmt(total)}\nድርጅት: ${org}\nያመጣው: ${person}`);
+  toast('እቃው ተመዝግቧል ✓','#1f8a5b');render();
+}
+
+function outForm(){return `
+  <h2 class="text-xl font-extrabold">📤 የወጣ እቃ</h2>
+  <form class="card space-y-3" onsubmit="saveOut(event)">
+    ${itemList()}
+    <div><label class="lbl">የእቃው አይነት</label><input id="item" list="items" required class="inp"></div>
+    <div><label class="lbl">ብዛት</label>${qtyFields()}</div>
+    <div><label class="lbl">የሚወስደው/የሚገዛው ሰው</label><input id="person" required class="inp"></div>
+    <div><label class="lbl">ስልክ ቁጥር</label><input id="phone" type="tel" required class="inp"></div>
+    <p class="text-xs text-gray-500">ቀንና ሰዓት በራሱ ይመዘገባል</p>
+    <button class="btn bg-[#e8702a]">መዝግብ</button>
+  </form>`;}
+async function saveOut(e){
+  e.preventDefault();
+  const f={pcs:+$('pcs').value||0,dz:+$('dz').value||0,ct:+$('ct').value||0};
+  const total=toPcs(f);
+  const item=$('item').value.trim();
+  if(total<=0){toast('ብዛት ያስገቡ','#c62828');return}
+  const bal=balances()[item]||0;
+  if(total>bal){toast(`በክምችት ያለው ${fmt(Math.max(bal,0))} ብቻ ነው`,'#c62828');return}
+  const person=$('person').value.trim(),phone=$('phone').value.trim();
+  await commit({type:'out',item,...f,total,person,phone},`📤 እቃ ወጣ: ${item} · ${fmt(total)}\nለ: ${person} (${phone})`);
+  const left=bal-total;
+  if(left<db.lowCartons*db.perCarton)toast(`⚠️ ${item} ሊያልቅ ነው · ${fmt(left)}`,'#c62828');
+  else toast('ተመዝግቧል ✓','#1f8a5b');
+  render();
+}
+
+function cashForm(){return `
+  <h2 class="text-xl font-extrabold">💰 የገንዘብ ክፍያ</h2>
+  <form class="card space-y-3" onsubmit="saveCash(event)">
+    <div><label class="lbl">የከፋዩ ስም</label><input id="payer" required class="inp"></div>
+    <div><label class="lbl">የብር መጠን (ብር)</label><input id="amount" type="number" min="1" step="0.01" inputmode="decimal" required class="inp"></div>
+    <div><label class="lbl">ለምን እንደሚከፍል</label><input id="reason" required class="inp" placeholder="ለምሳሌ፦ የእቃ ክፍያ"></div>
+    <div><label class="lbl">ሌላ ማብራሪያ</label><textarea id="note" rows="2" class="inp"></textarea></div>
+    ${photoField('የደረሰኝ ወይም የባንክ ስክሪንሾት')}
+    <p class="text-xs text-gray-500">ቀንና ሰዓት በራሱ ይመዘገባል</p>
+    <button class="btn bg-[#1f8a5b]">መዝግብ</button>
+  </form>`;}
+async function saveCash(e){
+  e.preventDefault();
+  const amount=+$('amount').value;
+  if(!(amount>0)){toast('ትክክለኛ መጠን ያስገቡ','#c62828');return}
+  const payer=$('payer').value.trim(),reason=$('reason').value.trim(),note=$('note').value.trim();
+  const photo=await readImg($('ph'));
+  await commit({type:'cash',payer,amount,reason,note,photo},`💰 ${amount} ብር ተከፈለ · ${payer} · ${reason}`);
+  toast('ክፍያው ተመዝግቧል ✓','#1f8a5b');render();
+}
+
+function delForm(){return `
+  <h2 class="text-xl font-extrabold">🚚 እቃ ማድረስ</h2>
+  <form class="card space-y-3" onsubmit="saveDel(event)">
+    ${itemList()}
+    <div><label class="lbl">የደረሰው እቃ</label><input id="item" list="items" required class="inp"></div>
+    <div><label class="lbl">የደንበኛው ስም</label><input id="cust" required class="inp"></div>
+    <div><label class="lbl">ማስታወሻ</label><input id="note" class="inp"></div>
+    ${photoField('የእቃው ፎቶ (ከተፈለገ)')}
+    <div>
+      <label class="lbl">✍️ የደንበኛው ፊርማ (በጣት ይፈርሙ)</label>
+      <canvas id="sig" width="600" height="220" class="w-full bg-white rounded-xl border-2 border-dashed border-[#1d5fbf]" style="aspect-ratio:600/220"></canvas>
+      <button type="button" onclick="clearSig()" class="text-sm text-[#1d5fbf] mt-1">ፊርማውን አጥፋ</button>
+    </div>
+    <button class="btn bg-[#1d5fbf]">✅ እቃው ደርሷል</button>
+  </form>`;}
+function initSig(c){
+  const x=c.getContext('2d');
+  x.lineWidth=3;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#12304f';
+  sigDirty=false;
+  let down=false;
+  const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+  c.style.touchAction='none';
+  c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...pos(e))};
+  c.onpointermove=e=>{if(!down)return;x.lineTo(...pos(e));x.stroke();sigDirty=true};
+  c.onpointerup=c.onpointercancel=()=>{down=false};
+}
+function clearSig(){const c=$('sig');c.getContext('2d').clearRect(0,0,c.width,c.height);sigDirty=false}
+async function saveDel(e){
+  e.preventDefault();
+  if(!sigDirty){toast('ደንበኛው ፊርማ እንዲያስፈርም ያድርጉ','#c62828');return}
+  const item=$('item').value.trim(),customer=$('cust').value.trim(),note=$('note').value.trim();
+  const photo=await readImg($('ph'));
+  const sig=$('sig').toDataURL('image/png');
+  await commit({type:'del',item,payer:customer,note,photo,sig},`🚚 እቃ ደርሷል: ${item}\nደንበኛ: ${customer}`);
+  toast('ማረጋገጫው ተላከ ✓','#1d5fbf');render();
+}
+
+/* ---------- መልዕክት ---------- */
+function markSeen(role){
+  if(role==='admin')return;
+  let changed=false;
+  db.records.forEach(r=>{
+    if(r.type==='msg'&&(r.to===role||r.to==='both')){
+      r.seen=r.seen||{};
+      if(!r.seen[role]){r.seen[role]=Date.now();changed=true}
+    }
+  });
+  if(changed)save();
+}
+function msgView(){
+  const msgs=db.records.filter(r=>r.type==='msg').sort((a,b)=>b.ts-a.ts);
+  if(sess.role==='admin')return `
+    <h2 class="text-xl font-extrabold">💬 መልዕክት ላክ</h2>
+    <form class="card space-y-3" onsubmit="sendMsg(event)">
+      <div><label class="lbl">ለማን?</label>
+        <select id="to" class="inp">
+          <option value="controller">መጋዘን ተቆጣጣሪ</option>
+          <option value="deliverer">እቃ አድራሽ</option>
+          <option value="both">ሁለቱም</option>
+        </select>
+      </div>
+      <textarea id="mtxt" rows="3" class="inp" placeholder="መልዕክትዎን ይጻፉ..."></textarea>
+      <button type="button" id="recbtn" onclick="toggleRec()" class="w-full py-3 rounded-xl bg-[#6b7c93] text-white font-bold">🎤 ድምፅ ቅረጽ</button>
+      <div id="recst" class="text-sm text-gray-500">${audio?'🎤 ድምፅ ተቀርጿል ✓':''}</div>
+      <button type="button" onclick="$('afile').click()" class="text-sm text-[#1d5fbf] underline">ወይም ከስልክ ፋይል ምረጥ</button><input id="afile" type="file" accept="audio/*" class="hidden" onchange="$('recst').textContent='🎤 ድምፅ ተመርጧል ✓'">
+      <div><label class="lbl">📷 ፎቶ (ከተፈለገ)</label><input id="mph" type="file" accept="image/*" class="inp text-sm"></div>
+      <button class="btn bg-[#1d5fbf]">ላክ</button>
+    </form>
+    <h3 class="font-bold pt-2">የተላኩ መልዕክቶች</h3>
+    ${msgs.length?msgs.map(recRow).join(''):'<div class="text-sm text-gray-500">ገና ምንም መልዕክት አልተላከም</div>'}`;
+  const mine=msgs.filter(r=>r.to===sess.role||r.to==='both');
+  return `<h2 class="text-xl font-extrabold">💬 ከባለቤቱ የተላከ</h2>
+    ${false?`<button onclick="delAllMsgs(this)" class="w-full bg-red-600 text-white rounded-xl py-2 font-bold">🗑 ሁሉንም መልዕክቶች ሰርዝ</button>`:''}
+    ${mine.length?mine.map(recRow).join(''):'<div class="text-sm text-gray-500">መልዕክት የለም</div>'}`;
+}
+async function toggleRec(){
+  if(rec&&rec.state==='recording'){rec.stop();return}
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    rec=new MediaRecorder(st);chunks=[];
+    rec.ondataavailable=ev=>chunks.push(ev.data);
+    rec.onstop=()=>{
+      st.getTracks().forEach(t=>t.stop());
+      const fr=new FileReader();
+      fr.onload=()=>{
+        audio=fr.result;
+        const b=$('recbtn'),s=$('recst');
+        if(b){b.textContent='🎤 እንደገና ቅረጽ';b.style.background='#6b7c93'}
+        if(s)s.textContent='🎤 ድምፅ ተቀርጿል ✓';
+      };
+      fr.readAsDataURL(new Blob(chunks,{type:rec.mimeType||'audio/webm'}));
+    };
+    rec.start();
+    const b=$('recbtn'),s=$('recst');
+    if(b){b.textContent='⏹ አቁም';b.style.background='#c62828'}
+    if(s)s.textContent='በመቅረጽ ላይ...';
+    setTimeout(()=>{if(rec&&rec.state==='recording')rec.stop()},60000);
+  }catch(err){toast('ማይክሮፎን አልተፈቀደም ወይም አልተገኘም። ከታች «ከስልክ የድምፅ ፋይል ምረጥ»ን ተጠቀም።','#c62828')}
+}
+async function sendMsg(e){
+  e.preventDefault();
+  const text=$('mtxt').value.trim();
+  const af=$('afile')&&$('afile').files[0];
+  if(af&&!audio){audio=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(af)})}
+  if(!text&&!audio&&!($('mph')&&$('mph').files[0])){toast('መልዕክት ጽፈው ወይም ድምፅ ቅረጹ','#c62828');return}
+  const to=$('to').value;
+  const photo=await readImg($('mph'));
+  await commit({type:'msg',to,text,audio,photo,seen:{}},`💬 ከ፦ ሸሪፍ አህመድ (ባለቤት)\n${text||'🎤 የድምፅ መልዕክት'}`);
+  audio=null;toast('ተልኳል ✓','#1d5fbf');render();
+}
+
+/* ---------- ቅንብር (ባለቤት) ---------- */
+function setView(){return `
+  <h2 class="text-xl font-extrabold">⚙️ ቅንብር</h2>
+  <form class="card space-y-3" onsubmit="saveSet(event)">
+    <div class="font-bold">የይለፍ ቃሎች</div>
+    <div><label class="lbl">መጋዘን ተቆጣጣሪ ይለፍ ቃል</label><input id="pc" class="inp" value="${esc(db.users.controller)}"></div>
+    <div><label class="lbl">እቃ አድራሽ ይለፍ ቃል</label><input id="pd" class="inp" value="${esc(db.users.deliverer)}"></div>
+    <div><label class="lbl">የባለቤቱ አዲስ ይለፈል ቃል (ባድ ከሆነ አይቀየርም)</label><input id="pa" type="password" class="inp" placeholder="አዲስ ይለፈል ቃል"></div>
+    <div class="font-bold pt-2">የመጋዘን ቅንብር</div>
+    <div><label class="lbl">በአንድ ካርቶን ስንት ቁጥር?</label><input id="pcart" type="number" min="1" class="inp" value="${db.perCarton}"></div>
+    <div><label class="lbl">ማስጠንቀቂያ ከስንት ካርቶን በታች ይታይ?</label><input id="low" type="number" min="0" class="inp" value="${db.lowCartons}"></div>
+    <div class="font-bold pt-2">ቴሌግራም ማሳወቂያ (ለባለቤቱ 0913938384)</div>
+    <div><label class="lbl">Bot Token</label><input id="tgt" class="inp" value="${esc(db.tgToken)}" placeholder="ከ@BotFather"></div>
+    <div><label class="lbl">Chat ID</label><input id="tgc" class="inp" value="${esc(db.tgChat)}"></div>
+    <div><label class="lbl">የባለቤቱ ስልክ (ለSMS መቀበያ)</label><input id="pht_o" class="inp" value="${esc((db.phones||{}).owner||OWNER_PHONE)}"></div>
+    <div class="font-bold pt-2">ስልክ ቁጥሮች (ለSMS)</div>
+    <div><label class="lbl">የተቆጣጣሪ ስልክ</label><input id="pht_c" class="inp" value="${esc((db.phones||{}).controller||'')}"></div>
+    <div><label class="lbl">የአድራሽ ስልክ</label><input id="pht_d" class="inp" value="${esc((db.phones||{}).deliverer||'')}"></div>
+    <button class="btn bg-[#12304f]">አስቀምጥ</button>
+  </form>`;}
+function saveSet(e){
+  e.preventDefault();
+  const pc=$('pc').value.trim(),pd=$('pd').value.trim();
+  if(!pc||!pd){toast('ይለፍ ቃል ባዶ መሆን የለበትም','#c62828');return}
+  db.users.controller=pc;db.users.deliverer=pd;
+  {const pa=$('pa').value.trim();if(pa)db.users.admin=pa;}
+  db.perCarton=Math.max(1,+$('pcart').value||144);
+  db.lowCartons=Math.max(0,+$('low').value||0);
+  db.tgToken=$('tgt').value.trim();db.tgChat=$('tgc').value.trim();db.phones={owner:$('pht_o').value.trim()||OWNER_PHONE,controller:$('pht_c').value.trim(),deliverer:$('pht_d').value.trim()};
+  save();toast('ቅንብሩ ተቀምጧል ✓','#1f8a5b');
+}
+
+// ዳሽቦርዱ ላይ ያለውን ፎቶ/ድምፅ ለመመልከት በሙሉ ስክሪን
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=$('modal');m.classList.add('hidden');m.classList.remove('flex')}});
+
+let lastMsgCount=-1,lastRole=null,actx=null;
+function playAlert(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const t0=actx.currentTime;
+    [[880,0],[1175,.18],[1568,.36]].forEach(([f,d])=>{
+      const o=actx.createOscillator(),g=actx.createGain();
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.35,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+.35);
+      o.connect(g);g.connect(actx.destination);o.start(t0+d);o.stop(t0+d+.4);
+    });
+  }catch(e){}
+  if(navigator.vibrate)navigator.vibrate([200,100,200,100,400]);
+}
+function checkNewMsgs(){
+  if(!sess||sess.role==='admin')return;
+  if(sess.role!==lastRole){lastRole=sess.role;lastMsgCount=-1}
+  try{db=load()}catch(e){}
+  const n=db.records.filter(r=>r.type==='msg'&&(r.to===sess.role||r.to==='both')).length;
+  if(lastMsgCount>=0&&n>lastMsgCount){
+    playAlert();
+    toast('📩 አዲስ መልዕክት ከባለቤቱ','#1d5fbf');
+    if(tab==='msg')render();
+  }
+  lastMsgCount=n;
+}
+function itemNames(){const s=new Set();db.records.forEach(r=>{if(r.item)s.add(r.item)});return [...s]}
+function showChips(inp){
+  let c=$('chips');
+  if(!c||c.parentNode!==inp.parentNode){if(c)c.remove();c=document.createElement('div');c.id='chips';c.className='flex flex-wrap gap-2 mt-2';inp.parentNode.appendChild(c)}
+  const q=inp.value.trim();
+  const list=itemNames().filter(n=>!q||n.includes(q)).slice(0,12);
+  c.innerHTML=list.map(n=>`<button type="button" data-n="${esc(n)}" onmousedown="event.preventDefault()" onclick="pickItem(this.dataset.n)" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-sm font-semibold border border-indigo-200">${esc(n)}</button>`).join('');
+}
+function pickItem(n){$('item').value=n;const c=$('chips');if(c)c.innerHTML=''}
+
+function showUserChip(inp){
+  let c=$('uchips');
+  if(!c||c.parentNode!==inp.parentNode){if(c)c.remove();c=document.createElement('div');c.id='uchips';c.className='flex flex-wrap gap-2 mt-2';inp.parentNode.appendChild(c)}
+  const q=inp.value.trim().toLowerCase();
+  c.innerHTML=('minna'.startsWith(q)&&q!=='minna')?`<button type="button" onmousedown="event.preventDefault()" onclick="$('lu').value='minna';$('uchips').innerHTML=''" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-sm font-semibold border border-indigo-200">minna</button>`:'';
+}
+document.addEventListener('focusin',e=>{if(e.target.id==='item')showChips(e.target);if(e.target.id==='lu')showUserChip(e.target)});
+document.addEventListener('input',e=>{if(e.target.id==='item')showChips(e.target);if(e.target.id==='lu')showUserChip(e.target)});
+setInterval(checkNewMsgs,4000);
+document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}},{once:true});
+render();
+</script>
+</body>
+</html>
